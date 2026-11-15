@@ -605,7 +605,8 @@ const INTERVAL_ORDER = ["2m","2M","3m","3M","4J","TT","5J","6m","6M","7m","7M","
 const LOCKED_TONAL = new Set(["2m","2M"]); // siempre activos (tonalidad garantizada)
 function isLocked(name){ return LOCKED_TONAL.has(name); }
 // estado de selección (Set de nombres activos)
-let SELECTED = new Set(["2m","2M","3m","3M","4J","TT","5J","6m","6M","7m","7M","8J"]);
+// (15-nov-2026, Iago) «cuando entras, solo estén segunda menor y segunda mayor marcados… al que quiera todos ya los pone»
+let SELECTED = new Set(["2m","2M"]);
 // intervalos con color oscuro -> texto blanco ya va bien; el negro (8J) necesita marca
 const DARK_INTERVALS = new Set(["3m","6m","7m","8J","2m"]);
 

@@ -426,6 +426,11 @@ function genExercise(key, opts){
   const center = (RANGE_LOW + RANGE_HIGH) / 2;
   const first = tonicPlacements.sort((a,b)=>Math.abs(a.midi-center)-Math.abs(b.midi-center))[0];
   const notes = [first];
+  // (15-nov-2026, Iago) Lucas (4B): «elijo cuartas, quintas y segundas pero a veces me aparecen terceras». La última nota
+  // (tónica) a veces no se podía alcanzar con un intervalo elegido y se relajaba el filtro. Ahora la penúltima nota solo
+  // se elige si desde ella se llega a la tónica con un intervalo elegido, y si aun así hubiera que relajar, se repite.
+  let relajado = false;
+  const llegaTonica = (p)=> placementsInRange(scale[0]).some(t=>{ const l=Math.abs(t.midi-p.midi); return l>0 && l<=12 && allowedOk(p,t); });
 
   // notas intermedias: hasta numNotes-1, filtrando por intervalos permitidos
   for(let i=1;i<=numNotes-2;i++){
@@ -441,7 +446,9 @@ function genExercise(key, opts){
         cands.push({p, w});
       }
     }
+    if(allowed && i===numNotes-2){ const c2=cands.filter(c=>llegaTonica(c.p)); if(c2.length) cands=c2; }
     if(cands.length===0){
+      relajado = true;
       // sin candidatos con el filtro: relajar a cualquier intervalo (no debería pasar si 2m/2M activos)
       for(const g of scale) for(const p of placementsInRange(g)){
         const leap=Math.abs(p.midi-prev.midi); if(leap===0||leap>12)continue; cands.push({p,w:1});
@@ -462,6 +469,7 @@ function genExercise(key, opts){
     }
   }
   if(finals.length===0){
+    relajado = true;
     // relajar filtro para el cierre (prioriza acabar en acorde)
     for(const cd of chordDegrees) for(const p of placementsInRange(scale[cd])){
       const leap=Math.abs(p.midi-prev.midi); if(leap>0&&leap<=12) finals.push(p);
@@ -472,7 +480,7 @@ function genExercise(key, opts){
 
   const intervals = [];
   for(let i=1;i<notes.length;i++) intervals.push(intervalName(notes[i-1], notes[i]));
-  return {key:key.name, notes, intervals, clef:CUR_CLEF};
+  return {key:key.name, notes, intervals, clef:CUR_CLEF, relajado};
 }
 
 // ---- MODO PRO: entrenamiento interválico puro, sin tonalidad ----
@@ -933,7 +941,7 @@ function generateAll(){
       key = KEYS[Math.floor(Math.random()*KEYS.length)];
       ex = genExercise(key, {numNotes:NUM_NOTES, allowed});
       tries++;
-    }while((!ex || usedKeys.includes(key.name)) && tries<40);
+    }while((!ex || ex.relajado || usedKeys.includes(key.name)) && tries<80);
     usedKeys.push(key.name);
     CURRENT[i] = ex;
   }
